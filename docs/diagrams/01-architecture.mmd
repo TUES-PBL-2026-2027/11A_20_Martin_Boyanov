@@ -1,0 +1,18 @@
+flowchart TB
+    U(["👤 Потребител (браузър)"])
+    WEB["<b>web</b> · Next.js + TypeScript<br/>UI, графики, форми"]
+    API["<b>api</b> · Spring Boot<br/>REST, вход (JWT), валидация"]
+    WRK["<b>worker</b> · Spring Boot<br/>изпълнява backtest-ове<br/>и Monte Carlo"]
+    ING["<b>ingest</b> · Spring Boot<br/>сваля нови цени всеки ден"]
+    ENG[["<b>engine</b> (чисто Java, без Spring)<br/>стратегии · индикатори · портфейл<br/>метрики · Monte Carlo"]]
+    DB[("<b>PostgreSQL</b><br/>данни + опашки със задачи")]
+    EXT["<b>Външни API-та</b><br/>Tiingo (акции, ETF)<br/>Binance (крипто)"]
+
+    U --> WEB
+    WEB -->|HTTPS / JSON| API
+    API -->|1. записва задача| DB
+    DB -->|2. worker я взима| WRK
+    WRK -.->|ползва| ENG
+    API -.->|валидира параметри| ENG
+    ING -->|UPSERT цени| DB
+    EXT -->|дневни цени| ING

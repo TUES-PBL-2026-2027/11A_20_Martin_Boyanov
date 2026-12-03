@@ -1,0 +1,66 @@
+classDiagram
+    direction TB
+    class BacktestEngine {
+        +run(BacktestRequest req) BacktestResult
+    }
+    class StrategyContext {
+        <<interface>>
+        +portfolio() Portfolio
+        +currentBar() Bar
+        +submit(Order order) void
+    }
+    class BacktestRequest {
+        <<record>>
+        asset : Asset
+        series : PriceSeries
+        strategy : Strategy
+        initialCapital : double
+        commission : CommissionModel
+    }
+    class Portfolio {
+        -cash : double
+        -position : Position
+        +execute(Order o, double price, LocalDate d) Trade
+        +equity(double price) double
+    }
+    class Position {
+        -quantity : double
+        -averagePrice : double
+    }
+    class Order {
+        -side : Side
+        -quantity : double
+        +buyWithCash(double amount)$ Order
+        +sellAll()$ Order
+    }
+    class Trade {
+        <<record>>
+        date, side, price, quantity, commission
+    }
+    class CommissionModel {
+        <<interface>>
+        +calculate(double price, double qty) double
+    }
+    class PercentageCommission
+    class FixedCommission
+    class BacktestResult {
+        -equityCurve : EquityCurve
+        -trades : List~Trade~
+        -metrics : Map~String, Double~
+    }
+    class EquityCurve {
+        +points() List~EquityPoint~
+        +dailyReturns() double[]
+    }
+
+    StrategyContext <|.. BacktestEngine
+    BacktestEngine ..> BacktestRequest : приема
+    BacktestEngine ..> BacktestResult : създава
+    BacktestEngine *-- Portfolio
+    Portfolio *-- Position
+    Portfolio ..> Order : изпълнява
+    Portfolio ..> Trade : създава
+    BacktestRequest o-- CommissionModel
+    CommissionModel <|.. PercentageCommission
+    CommissionModel <|.. FixedCommission
+    BacktestResult *-- EquityCurve

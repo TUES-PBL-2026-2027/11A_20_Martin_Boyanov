@@ -1,0 +1,125 @@
+erDiagram
+    users ||--o{ strategy_configs : "създава"
+    users ||--o{ backtests : "пуска"
+    users ||--o{ comparisons : "има"
+    strategy_types ||--o{ strategy_configs : "тип"
+    strategy_configs ||--o{ backtests : "ползва се в"
+    assets ||--o{ price_bars : "има цени"
+    assets ||--o{ backtests : "тества се"
+    assets ||--o{ ingestion_runs : "обновява се"
+    backtests ||--o| backtest_metrics : "резултат"
+    backtests ||--o{ trades : "сделки"
+    backtests ||--o{ equity_points : "крива"
+    backtests ||--o{ monte_carlo_runs : "симулации"
+    backtests ||--o{ comparison_items : "участва"
+    comparisons ||--|{ comparison_items : "съдържа"
+
+    users {
+        bigint id PK
+        varchar email UK
+        varchar password_hash
+        varchar display_name
+        timestamptz created_at
+    }
+    assets {
+        bigint id PK
+        varchar symbol
+        varchar name
+        asset_type type "STOCK | ETF | CRYPTO"
+        varchar currency
+        varchar data_source "UK(symbol, data_source)"
+    }
+    price_bars {
+        bigint asset_id PK,FK
+        date bar_date PK "партиции по година"
+        numeric open
+        numeric high
+        numeric low
+        numeric close
+        numeric volume
+    }
+    strategy_types {
+        varchar code PK "SMA_CROSSOVER ..."
+        varchar name
+        text description
+        jsonb parameter_schema
+    }
+    strategy_configs {
+        bigint id PK
+        bigint user_id FK
+        varchar strategy_code FK
+        varchar name
+        jsonb parameters
+        timestamptz created_at
+    }
+    backtests {
+        bigint id PK
+        bigint user_id FK
+        bigint strategy_config_id FK
+        bigint asset_id FK
+        date start_date "CHECK start < end"
+        date end_date
+        numeric initial_capital "CHECK > 0"
+        numeric commission_pct
+        job_status status "QUEUED | RUNNING | DONE | FAILED"
+        timestamptz created_at
+        timestamptz started_at
+        timestamptz finished_at
+        text error_message
+    }
+    backtest_metrics {
+        bigint backtest_id PK,FK
+        numeric total_return
+        numeric cagr
+        numeric max_drawdown
+        numeric sharpe
+        numeric volatility
+        int trades_count
+        numeric win_rate
+    }
+    trades {
+        bigint id PK
+        bigint backtest_id FK
+        date trade_date
+        trade_side side "BUY | SELL"
+        numeric price
+        numeric quantity
+        numeric commission
+    }
+    equity_points {
+        bigint backtest_id PK,FK
+        date point_date PK
+        numeric equity
+    }
+    monte_carlo_runs {
+        bigint id PK
+        bigint backtest_id FK
+        int simulations
+        int horizon_days
+        job_status status
+        numeric p5
+        numeric p50
+        numeric p95
+        numeric prob_loss
+        jsonb histogram
+    }
+    comparisons {
+        bigint id PK
+        bigint user_id FK
+        varchar name
+        timestamptz created_at
+    }
+    comparison_items {
+        bigint comparison_id PK,FK
+        bigint backtest_id PK,FK
+    }
+    ingestion_runs {
+        bigint id PK
+        bigint asset_id FK
+        job_status status
+        date from_date
+        date to_date
+        int rows_inserted
+        timestamptz started_at
+        timestamptz finished_at
+    }

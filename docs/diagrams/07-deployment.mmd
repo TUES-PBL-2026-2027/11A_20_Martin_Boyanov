@@ -1,0 +1,26 @@
+flowchart TB
+    DEV(["💻 Разработчик"]) -- "git push / PR" --> GH["GitHub хранилище<br/>11A_20_Martin_Boyanov"]
+    GH --> GA["GitHub Actions<br/>build → тестове → Docker образи"]
+    GA -- "docker push" --> ACR["Azure Container Registry"]
+
+    subgraph AZ["Azure (абонамент Azure for Students)"]
+        ACR
+        subgraph CAE["Azure Container Apps среда"]
+            CW["web<br/>Next.js контейнер<br/>публичен HTTPS"]
+            CA["api<br/>Spring Boot контейнер<br/>1–3 реплики, по HTTP натоварване"]
+            CK["worker<br/>Spring Boot контейнер<br/>0–N реплики, по брой чакащи задачи"]
+            CJ["ingest<br/>Container Apps Job<br/>cron: всеки ден в 06:00"]
+        end
+        PG[("Azure Database for PostgreSQL<br/>Flexible Server")]
+        LA["Log Analytics<br/>логове и метрики"]
+    end
+
+    ACR -. "pull образи" .-> CAE
+    USER(["👤 Потребител"]) --> CW
+    CW --> CA
+    CA --> PG
+    CK --> PG
+    CJ --> PG
+    CJ --> EXT["Tiingo / Binance"]
+    CAE -.-> LA
+

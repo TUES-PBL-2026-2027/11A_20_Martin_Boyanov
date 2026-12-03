@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor U as Потребител
+    participant W as Web (Next.js)
+    participant A as API (Spring Boot)
+    participant D as PostgreSQL
+    participant K as Worker
+    participant E as engine
+
+    U->>W: избира актив, стратегия,<br/>период, капитал
+    W->>A: POST /api/backtests
+    A->>A: валидира параметрите
+    A->>D: INSERT backtests (status = QUEUED)
+    A-->>W: 202 Accepted { id }
+    loop на всеки 2 секунди
+        W->>A: GET /api/backtests/{id}
+        A-->>W: status
+    end
+    K->>D: SELECT … FOR UPDATE SKIP LOCKED<br/>UPDATE status = RUNNING
+    K->>D: SELECT price_bars за периода
+    K->>E: run(BacktestRequest)
+    E-->>K: BacktestResult
+    K->>D: в една транзакция: INSERT metrics,<br/>trades, equity_points, status = DONE
+    W->>A: GET /api/backtests/{id}
+    A-->>W: DONE + метрики, сделки, крива
+    W-->>U: графика и таблица с резултати

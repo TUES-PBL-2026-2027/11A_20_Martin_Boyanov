@@ -1,0 +1,55 @@
+classDiagram
+    direction TB
+    class Metric {
+        <<interface>>
+        +name() String
+        +calculate(BacktestResult r) double
+    }
+    class TotalReturn
+    class Cagr
+    class MaxDrawdown
+    class SharpeRatio
+    class Volatility
+    class MetricsCalculator {
+        -metrics : List~Metric~
+        +calculateAll(BacktestResult r) Map~String, Double~
+    }
+    class MonteCarloSimulator {
+        -random : RandomGenerator
+        +simulate(EquityCurve c, int runs, int horizonDays) MonteCarloResult
+    }
+    class MonteCarloResult {
+        -finalValues : double[]
+        +percentile(double p) double
+        +probabilityOfLoss() double
+        +histogram(int bins) int[]
+    }
+    class MarketDataProvider {
+        <<interface>>
+        +supports(AssetType t) boolean
+        +fetchDailyBars(String symbol, LocalDate from, LocalDate to) List~Bar~
+    }
+    class TiingoProvider
+    class BinanceProvider
+    class Bar {
+        <<record>>
+        date, open, high, low, close, volume
+    }
+    class AssetType {
+        <<enumeration>>
+        STOCK
+        ETF
+        CRYPTO
+    }
+
+    MetricsCalculator o-- "1..*" Metric
+    Metric <|.. TotalReturn
+    Metric <|.. Cagr
+    Metric <|.. MaxDrawdown
+    Metric <|.. SharpeRatio
+    Metric <|.. Volatility
+    MonteCarloSimulator ..> MonteCarloResult : създава
+    MarketDataProvider <|.. TiingoProvider
+    MarketDataProvider <|.. BinanceProvider
+    MarketDataProvider ..> Bar : връща
+    MarketDataProvider ..> AssetType

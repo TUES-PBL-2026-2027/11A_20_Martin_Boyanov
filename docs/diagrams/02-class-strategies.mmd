@@ -1,0 +1,53 @@
+classDiagram
+    direction TB
+    class StrategyFactory {
+        -registry : Map~String, Supplier~
+        +create(String code, StrategyParameters p) Strategy
+        +available() List~StrategyDescriptor~
+    }
+    class Strategy {
+        <<interface>>
+        +getCode() String
+        +getParameterSpecs() List~ParameterSpec~
+        +onBar(Bar bar, StrategyContext ctx) void
+    }
+    class AbstractStrategy {
+        <<abstract>>
+        #params : StrategyParameters
+        +onBar(Bar bar, StrategyContext ctx) void
+        #indicators() List~Indicator~
+        #decide(Bar bar, StrategyContext ctx)* void
+    }
+    class Indicator {
+        <<interface>>
+        +update(double price) void
+        +isReady() boolean
+        +value() double
+    }
+    class SimpleMovingAverage
+    class ExponentialMovingAverage
+    class RelativeStrengthIndex
+    class BuyAndHoldStrategy
+    class DcaStrategy {
+        -intervalDays : int
+        -amount : double
+    }
+    class SmaCrossoverStrategy {
+        -fast : SimpleMovingAverage
+        -slow : SimpleMovingAverage
+    }
+    class RsiMeanReversionStrategy {
+        -rsi : RelativeStrengthIndex
+        -oversold : double
+        -overbought : double
+    }
+    StrategyFactory ..> Strategy : създава
+    Strategy <|.. AbstractStrategy
+    AbstractStrategy o-- "0..*" Indicator
+    Indicator <|.. SimpleMovingAverage
+    Indicator <|.. ExponentialMovingAverage
+    Indicator <|.. RelativeStrengthIndex
+    AbstractStrategy <|-- BuyAndHoldStrategy
+    AbstractStrategy <|-- DcaStrategy
+    AbstractStrategy <|-- SmaCrossoverStrategy
+    AbstractStrategy <|-- RsiMeanReversionStrategy
