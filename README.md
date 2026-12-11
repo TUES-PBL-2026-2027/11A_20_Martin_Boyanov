@@ -2,7 +2,9 @@
 
 **Фаза 1: Plan (планиране)** · Мартин Боянов, 11А клас, № 20 · хранилище `11A_20_Martin_Boyanov` · 3.12.2026
 
-📄 Документът за предаване: [docs/Phase1-Plan.pdf](docs/Phase1-Plan.pdf)
+📄 Предадени документи:
+- Фаза 1: Plan (планиране): [docs/Phase1-Plan.pdf](docs/Phase1-Plan.pdf)
+- Фаза 1: Plan (моделиране на базата данни): [docs/Phase1-Modeling.pdf](docs/Phase1-Modeling.pdf) + SQL в [`database/`](database/)
 
 Проектът се оценява по **ООП**, **Бази данни**, **Виртуализация и облачни технологии** и **Разработка на софтуер**.
 
@@ -395,166 +397,25 @@ classDiagram
 
 ## 6. База данни
 
-Схемата е във Фигура 6.
+Пълният модел е в **[docs/Phase1-Modeling.pdf](docs/Phase1-Modeling.pdf)**: концептуален E/R модел, релационна схема, речник на данните, ограничения, нормализация, индекси и уточненията спрямо плана. Схемата е реализирана като SQL в [`database/`](database/) и е проверена върху PostgreSQL 16.
 
-### 6.1 Основни решения
+![Концептуален E/R модел](docs/diagrams/08-er-conceptual.png)
 
-- **Нормализация до 3НФ.** Активите, стратегиите, конфигурациите и резултатите са в отделни таблици. Метриките на backtest са в отделна таблица с връзка 1:1.
-- **`price_bars`** има съставен първичен ключ `(asset_id, bar_date)` и е **партиционирана по година** (declarative range partitioning). Заявка за период чете само нужните партиции. Цените са `numeric(18,8)`, защото крипто има много знаци след десетичната запетая.
-- **Типове ENUM:** `asset_type`, `job_status`, `trade_side`.
-- **Ограничения:** `CHECK (start_date < end_date)`, `CHECK (initial_capital > 0)`, `UNIQUE (symbol, data_source)`, `UNIQUE (email)`. Външните ключове към `trades`, `equity_points` и `backtest_metrics` са с `ON DELETE CASCADE`.
-- **JSONB** за параметрите на стратегия. Различните стратегии имат различни параметри, а `strategy_types.parameter_schema` описва допустимите стойности, които приложението валидира.
-- **Индекси:** `backtests (user_id, created_at DESC)` за историята; частичен индекс `backtests (created_at) WHERE status = 'QUEUED'` за опашката.
-- **Изглед** `v_backtest_summary` обединява backtest, актив, стратегия и метрики за списъка с история и за сравненията.
-- **Транзакции:** worker-ът записва метрики, сделки, крива и новия статус в **една транзакция**. Или се записва всичко, или нищо.
-- **Миграции** с Flyway (`V1__init.sql`, `V2__...`), за да е схемата версионирана заедно с кода.
+*Фигура 6а. Концептуален E/R модел (нотация на Чен)*
 
-### 6.2 Опашка от задачи в PostgreSQL
+![Релационна схема](docs/diagrams/09-er-relational.png)
 
-```sql
-UPDATE backtests
-SET    status = 'RUNNING', started_at = now()
-WHERE  id = (
-    SELECT id FROM backtests
-    WHERE  status = 'QUEUED'
-    ORDER  BY created_at
-    LIMIT  1
-    FOR UPDATE SKIP LOCKED
-)
-RETURNING id;
-```
+*Фигура 6б. Релационна схема (13 таблици)*
 
-`SKIP LOCKED` прескача редовете, които друг worker вече е заключил. Така няколко worker-а работят паралелно без конфликти.
+| Файл | Съдържание |
+|---|---|
+| [`database/schema.sql`](database/schema.sql) | типове, таблици, ограничения, индекси, тригер, функцията за опашката и изглед (бъдещата Flyway миграция `V1`) |
+| [`database/seed.sql`](database/seed.sql) | каталогът на стратегиите |
+| [`database/tests.sql`](database/tests.sql) | 28 автоматични проверки на ограниченията |
+| [`database/demo-data.sql`](database/demo-data.sql) | синтетични демо данни |
+| [`database/queries.sql`](database/queries.sql) | примерни заявки на приложението |
 
-```mermaid
-erDiagram
-    users ||--o{ strategy_configs : "създава"
-    users ||--o{ backtests : "пуска"
-    users ||--o{ comparisons : "има"
-    strategy_types ||--o{ strategy_configs : "тип"
-    strategy_configs ||--o{ backtests : "ползва се в"
-    assets ||--o{ price_bars : "има цени"
-    assets ||--o{ backtests : "тества се"
-    assets ||--o{ ingestion_runs : "обновява се"
-    backtests ||--o| backtest_metrics : "резултат"
-    backtests ||--o{ trades : "сделки"
-    backtests ||--o{ equity_points : "крива"
-    backtests ||--o{ monte_carlo_runs : "симулации"
-    backtests ||--o{ comparison_items : "участва"
-    comparisons ||--|{ comparison_items : "съдържа"
-
-    users {
-        bigint id PK
-        varchar email UK
-        varchar password_hash
-        varchar display_name
-        timestamptz created_at
-    }
-    assets {
-        bigint id PK
-        varchar symbol
-        varchar name
-        asset_type type "STOCK | ETF | CRYPTO"
-        varchar currency
-        varchar data_source "UK(symbol, data_source)"
-    }
-    price_bars {
-        bigint asset_id PK,FK
-        date bar_date PK "партиции по година"
-        numeric open
-        numeric high
-        numeric low
-        numeric close
-        numeric volume
-    }
-    strategy_types {
-        varchar code PK "SMA_CROSSOVER ..."
-        varchar name
-        text description
-        jsonb parameter_schema
-    }
-    strategy_configs {
-        bigint id PK
-        bigint user_id FK
-        varchar strategy_code FK
-        varchar name
-        jsonb parameters
-        timestamptz created_at
-    }
-    backtests {
-        bigint id PK
-        bigint user_id FK
-        bigint strategy_config_id FK
-        bigint asset_id FK
-        date start_date "CHECK start < end"
-        date end_date
-        numeric initial_capital "CHECK > 0"
-        numeric commission_pct
-        job_status status "QUEUED | RUNNING | DONE | FAILED"
-        timestamptz created_at
-        timestamptz started_at
-        timestamptz finished_at
-        text error_message
-    }
-    backtest_metrics {
-        bigint backtest_id PK,FK
-        numeric total_return
-        numeric cagr
-        numeric max_drawdown
-        numeric sharpe
-        numeric volatility
-        int trades_count
-        numeric win_rate
-    }
-    trades {
-        bigint id PK
-        bigint backtest_id FK
-        date trade_date
-        trade_side side "BUY | SELL"
-        numeric price
-        numeric quantity
-        numeric commission
-    }
-    equity_points {
-        bigint backtest_id PK,FK
-        date point_date PK
-        numeric equity
-    }
-    monte_carlo_runs {
-        bigint id PK
-        bigint backtest_id FK
-        int simulations
-        int horizon_days
-        job_status status
-        numeric p5
-        numeric p50
-        numeric p95
-        numeric prob_loss
-        jsonb histogram
-    }
-    comparisons {
-        bigint id PK
-        bigint user_id FK
-        varchar name
-        timestamptz created_at
-    }
-    comparison_items {
-        bigint comparison_id PK,FK
-        bigint backtest_id PK,FK
-    }
-    ingestion_runs {
-        bigint id PK
-        bigint asset_id FK
-        job_status status
-        date from_date
-        date to_date
-        int rows_inserted
-        timestamptz started_at
-        timestamptz finished_at
-    }
-```
-
-*Фигура 6. ER диаграма (PostgreSQL)* · [PNG](docs/diagrams/05-er.png)
+Основни решения: `price_bars` е партиционирана по година; опашката от задачи е в PostgreSQL (`FOR UPDATE SKIP LOCKED`); собствеността се пази от съставни външни ключове `(id, user_id)`; backtest-ът пази снимка на параметрите, с които е пуснат.
 
 ## 7. Виртуализация и облак
 

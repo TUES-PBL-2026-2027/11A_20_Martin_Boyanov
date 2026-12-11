@@ -1,0 +1,23 @@
+# База данни (PostgreSQL 16)
+
+Описанието на модела е в [../docs/Phase1-Modeling.pdf](../docs/Phase1-Modeling.pdf).
+
+| Файл | Кога се пуска |
+|---|---|
+| `schema.sql` | винаги първи: създава цялата схема |
+| `seed.sql` | след `schema.sql`: каталогът на стратегиите |
+| `tests.sql` | по желание, върху **празна** база след `seed.sql`: 28 проверки, накрая всичко се връща (`ROLLBACK`) |
+| `demo-data.sql` | по желание: демо потребител, синтетичен актив DEMO и завършен backtest |
+| `queries.sql` | по желание, след `demo-data.sql`: примерни заявки |
+
+## Пускане с Docker (от папката на хранилището)
+
+```bash
+docker run -d --name stratlab-db -e POSTGRES_PASSWORD=dev -v "${PWD}/database:/db" postgres:16
+docker exec stratlab-db psql -U postgres -c "CREATE DATABASE stratlab"
+docker exec stratlab-db psql -U postgres -d stratlab -f /db/schema.sql -f /db/seed.sql
+docker exec stratlab-db psql -U postgres -d stratlab -q -f /db/tests.sql
+docker exec stratlab-db psql -U postgres -d stratlab -f /db/demo-data.sql -f /db/queries.sql
+```
+
+Когато започне имплементацията, `schema.sql` става `V1__init.sql`, а `seed.sql` става `V2__seed_strategy_types.sql` в Flyway миграциите на Spring Boot приложението.
