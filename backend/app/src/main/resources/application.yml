@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: stratlab
+  datasource:
+    # Стойностите по подразбиране са за локалната база от infra/docker-compose.yml.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stratlab}
+    username: ${DB_USER:stratlab}
+    password: ${DB_PASSWORD:stratlab}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # схемата се управлява само от Flyway

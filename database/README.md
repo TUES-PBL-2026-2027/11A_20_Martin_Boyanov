@@ -20,4 +20,6 @@ docker exec stratlab-db psql -U postgres -d stratlab -q -f /db/tests.sql
 docker exec stratlab-db psql -U postgres -d stratlab -f /db/demo-data.sql -f /db/queries.sql
 ```
 
-Когато започне имплементацията, `schema.sql` става `V1__init.sql`, а `seed.sql` става `V2__seed_strategy_types.sql` в Flyway миграциите на Spring Boot приложението.
+## Връзка с приложението
+
+От Фаза 2 схемата се създава от Flyway при стартиране на Spring Boot приложението. `schema.sql` е копиран като `V1__init.sql`, а `seed.sql` като `V2__seed_strategy_types.sql` в [`backend/app/src/main/resources/db/migration`](../backend/app/src/main/resources/db/migration). Файловете тук остават като предадения модел от Фаза 1; всяка следваща промяна по схемата е нова миграция (`V3__...`).
