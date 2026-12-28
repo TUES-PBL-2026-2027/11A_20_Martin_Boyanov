@@ -9,7 +9,10 @@ import java.util.Objects;
  * {@link #execute}, затова парите никога не стават отрицателни и не може да се продаде нещо,
  * което не притежаваме.
  */
-public final class Portfolio {
+public final class Portfolio implements PortfolioView {
+
+    /** Точността, с която се записват количествата. Под нея сделката на практика е за нула броя. */
+    private static final double MIN_QUANTITY = 1e-10;
 
     private final CommissionModel commissionModel;
     private final Position position = new Position();
@@ -42,8 +45,8 @@ public final class Portfolio {
             throw new OrderRejectedException("Недостатъчно пари: нужни са " + amount + ", налични са " + cash);
         }
         double quantity = commissionModel.affordableQuantity(price, amount);
-        if (!(quantity > 0)) {
-            throw new OrderRejectedException("Сумата " + amount + " не покрива комисионната");
+        if (!(quantity >= MIN_QUANTITY)) {
+            throw new OrderRejectedException("След комисионната сумата " + amount + " не стига за покупка");
         }
         double commission = commissionModel.calculate(price, quantity);
         // При покупка с всички пари закръглянето на double може да даде нищожен минус, напр. -1e-12.
@@ -67,16 +70,18 @@ public final class Portfolio {
         return new Trade(date, Side.SELL, price, quantity, commission);
     }
 
-    /** Общата стойност (пари + позиция) при дадена цена на актива. */
+    @Override
     public double equity(double price) {
         requireValidPrice(price);
         return cash + position.quantity() * price;
     }
 
+    @Override
     public double cash() {
         return cash;
     }
 
+    @Override
     public Position position() {
         return position;
     }
