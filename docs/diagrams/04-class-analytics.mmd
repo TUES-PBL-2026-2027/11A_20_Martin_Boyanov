@@ -3,29 +3,37 @@ classDiagram
     class Metric {
         <<interface>>
         +name() String
-        +calculate(BacktestResult r) double
+        +calculate(BacktestResult r) OptionalDouble
     }
     class TotalReturn
     class Cagr
     class MaxDrawdown
-    class SharpeRatio
     class Volatility
+    class SharpeRatio
+    class WinRate
     class MetricsCalculator {
         -metrics : List~Metric~
+        +standard()$ MetricsCalculator
         +calculateAll(BacktestResult r) Map~String, Double~
     }
     class MonteCarloSimulator {
-        -random : RandomGenerator
+        -seed : long
         +simulate(EquityCurve c, int runs, int horizonDays) MonteCarloResult
     }
     class MonteCarloResult {
+        -initialEquity : double
         -finalValues : double[]
         +percentile(double p) double
         +probabilityOfLoss() double
-        +histogram(int bins) int[]
+        +histogram(int bins) Histogram
+    }
+    class Histogram {
+        <<record>>
+        bins : List~Double~
+        counts : List~Integer~
     }
     class MarketDataProvider {
-        <<interface>>
+        <<следваща фаза>>
         +supports(AssetType t) boolean
         +fetchDailyBars(String symbol, LocalDate from, LocalDate to) List~Bar~
     }
@@ -40,15 +48,18 @@ classDiagram
         STOCK
         ETF
         CRYPTO
+        +tradingDaysPerYear() int
     }
 
     MetricsCalculator o-- "1..*" Metric
     Metric <|.. TotalReturn
     Metric <|.. Cagr
     Metric <|.. MaxDrawdown
-    Metric <|.. SharpeRatio
     Metric <|.. Volatility
+    Metric <|.. SharpeRatio
+    Metric <|.. WinRate
     MonteCarloSimulator ..> MonteCarloResult : създава
+    MonteCarloResult ..> Histogram : създава
     MarketDataProvider <|.. TiingoProvider
     MarketDataProvider <|.. BinanceProvider
     MarketDataProvider ..> Bar : връща

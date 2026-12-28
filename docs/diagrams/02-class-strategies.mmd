@@ -1,15 +1,32 @@
 classDiagram
     direction TB
     class StrategyFactory {
-        -registry : Map~String, Supplier~
+        -registry : Map~String, Function~
         +create(String code, StrategyParameters p) Strategy
         +available() List~StrategyDescriptor~
+    }
+    class StrategyDescriptor {
+        <<record>>
+        code : String
+        parameters : List~ParameterSpec~
     }
     class Strategy {
         <<interface>>
         +getCode() String
         +getParameterSpecs() List~ParameterSpec~
+        +getParameters() StrategyParameters
         +onBar(Bar bar, StrategyContext ctx) void
+    }
+    class ParameterSpec {
+        <<record>>
+        name, type, min, max, defaultValue
+        +validate(double value) void
+    }
+    class StrategyParameters {
+        -values : Map~String, Double~
+        +of(Map values)$ StrategyParameters
+        +getInt(String name) int
+        +getDouble(String name) double
     }
     class AbstractStrategy {
         <<abstract>>
@@ -27,14 +44,18 @@ classDiagram
     class SimpleMovingAverage
     class ExponentialMovingAverage
     class RelativeStrengthIndex
-    class BuyAndHoldStrategy
+    class BuyAndHoldStrategy {
+        -ordered : boolean
+    }
     class DcaStrategy {
-        -intervalDays : int
         -amount : double
+        -intervalDays : int
+        -nextPurchase : LocalDate
     }
     class SmaCrossoverStrategy {
         -fast : SimpleMovingAverage
         -slow : SimpleMovingAverage
+        -previousSide : int
     }
     class RsiMeanReversionStrategy {
         -rsi : RelativeStrengthIndex
@@ -42,7 +63,10 @@ classDiagram
         -overbought : double
     }
     StrategyFactory ..> Strategy : създава
+    StrategyFactory ..> StrategyDescriptor : описва
+    Strategy ..> ParameterSpec
     Strategy <|.. AbstractStrategy
+    AbstractStrategy *-- StrategyParameters
     AbstractStrategy o-- "0..*" Indicator
     Indicator <|.. SimpleMovingAverage
     Indicator <|.. ExponentialMovingAverage

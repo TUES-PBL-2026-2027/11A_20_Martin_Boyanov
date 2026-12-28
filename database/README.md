@@ -22,4 +22,4 @@ docker exec stratlab-db psql -U postgres -d stratlab -f /db/demo-data.sql -f /db
 
 ## Връзка с приложението
 
-От Фаза 2 схемата се създава от Flyway при стартиране на Spring Boot приложението. `schema.sql` е копиран като `V1__init.sql`, а `seed.sql` като `V2__seed_strategy_types.sql` в [`backend/app/src/main/resources/db/migration`](../backend/app/src/main/resources/db/migration). Файловете тук остават като предадения модел от Фаза 1; всяка следваща промяна по схемата е нова миграция (`V3__...`).
+От Фаза 2 схемата се създава от Flyway при стартиране на Spring Boot приложението. `schema.sql` е копиран като `V1__init.sql`, а `seed.sql` като `V2__seed_strategy_types.sql` в [`backend/app/src/main/resources/db/migration`](../backend/app/src/main/resources/db/migration). Файловете тук остават като предадения модел от Фаза 1; всяка следваща промяна по схемата е нова миграция. Първата такава е `V3__claim_next_monte_carlo_run.sql`: опашката за Monte Carlo.

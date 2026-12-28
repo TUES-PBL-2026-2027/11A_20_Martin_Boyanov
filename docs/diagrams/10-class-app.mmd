@@ -1,0 +1,59 @@
+classDiagram
+    direction TB
+    class BacktestService {
+        +submit(Long userId, NewBacktest request) BacktestEntity
+        +history(Long userId) List~BacktestEntity~
+        +metrics(Long userId, Long id) Optional~BacktestMetricsEntity~
+    }
+    class MonteCarloService {
+        +submit(userId, backtestId, simulations, horizonDays, seed) MonteCarloRunEntity
+    }
+    class StrategyConfigService {
+        +create(userId, code, name, params) StrategyConfigEntity
+        +update(...) StrategyConfigEntity
+        +delete(userId, id) void
+    }
+    class ComparisonService {
+        +create(userId, name, backtestIds) ComparisonEntity
+    }
+    class StrategyValidator {
+        ~validate(String code, Map parameters) Map
+    }
+    class Database["PostgreSQL"] {
+        backtests
+        monte_carlo_runs
+        strategy_configs
+        comparisons
+    }
+    class Worker {
+        <<profile worker>>
+        -processors : List~JobProcessor~
+        ~run() void
+    }
+    class JobProcessor["JobProcessor#lt;I, O#gt;"] {
+        -queue : JobQueue
+        -computation : Function
+        ~processNext() boolean
+    }
+    class JobQueue["JobQueue#lt;I, O#gt;"] {
+        <<interface>>
+        +claim() Optional~Long~
+        +load(Long id) I
+        +complete(Long id, O result) void
+        +fail(Long id, String message) void
+    }
+    class BacktestQueue
+    class MonteCarloQueue
+
+    BacktestService ..> StrategyValidator
+    StrategyConfigService ..> StrategyValidator
+    BacktestService ..> Database : QUEUED
+    MonteCarloService ..> Database : QUEUED
+    StrategyConfigService ..> Database
+    ComparisonService ..> Database
+    Worker o-- "2" JobProcessor
+    JobProcessor o-- JobQueue
+    JobQueue <|.. BacktestQueue
+    JobQueue <|.. MonteCarloQueue
+    BacktestQueue ..> Database : RUNNING, DONE, FAILED
+    MonteCarloQueue ..> Database : RUNNING, DONE, FAILED

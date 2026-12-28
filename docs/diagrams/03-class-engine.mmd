@@ -3,33 +3,49 @@ classDiagram
     class BacktestEngine {
         +run(BacktestRequest req) BacktestResult
     }
+    class Run {
+        <<вътрешен клас>>
+        -pending : List~Order~
+        ~execute() BacktestResult
+    }
     class StrategyContext {
         <<interface>>
-        +portfolio() Portfolio
+        +portfolio() PortfolioView
         +currentBar() Bar
         +submit(Order order) void
     }
     class BacktestRequest {
         <<record>>
-        asset : Asset
+        assetType : AssetType
         series : PriceSeries
         strategy : Strategy
         initialCapital : double
         commission : CommissionModel
     }
+    class PriceSeries {
+        -bars : List~Bar~
+        +bars() List~Bar~
+        +size() int
+    }
+    class PortfolioView {
+        <<interface>>
+        +cash() double
+        +position() Position
+        +equity(double price) double
+    }
     class Portfolio {
         -cash : double
         -position : Position
         +execute(Order o, double price, LocalDate d) Trade
-        +equity(double price) double
     }
     class Position {
         -quantity : double
         -averagePrice : double
+        +isOpen() boolean
     }
     class Order {
         -side : Side
-        -quantity : double
+        -cashAmount : double
         +buyWithCash(double amount)$ Order
         +sellAll()$ Order
     }
@@ -40,27 +56,32 @@ classDiagram
     class CommissionModel {
         <<interface>>
         +calculate(double price, double qty) double
+        +affordableQuantity(double price, double cash) double
     }
     class PercentageCommission
     class FixedCommission
     class BacktestResult {
-        -equityCurve : EquityCurve
-        -trades : List~Trade~
-        -metrics : Map~String, Double~
+        <<record>>
+        assetType : AssetType
+        equityCurve : EquityCurve
+        trades : List~Trade~
     }
     class EquityCurve {
         +points() List~EquityPoint~
         +dailyReturns() double[]
     }
 
-    StrategyContext <|.. BacktestEngine
     BacktestEngine ..> BacktestRequest : приема
-    BacktestEngine ..> BacktestResult : създава
-    BacktestEngine *-- Portfolio
+    BacktestEngine ..> Run : по един за backtest
+    StrategyContext <|.. Run
+    Run ..> BacktestResult : създава
+    Run *-- Portfolio
+    PortfolioView <|.. Portfolio
     Portfolio *-- Position
     Portfolio ..> Order : изпълнява
     Portfolio ..> Trade : създава
-    BacktestRequest o-- CommissionModel
+    Portfolio o-- CommissionModel
+    BacktestRequest o-- PriceSeries
     CommissionModel <|.. PercentageCommission
     CommissionModel <|.. FixedCommission
     BacktestResult *-- EquityCurve
