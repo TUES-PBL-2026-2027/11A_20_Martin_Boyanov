@@ -10,3 +10,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # схемата се управлява само от Flyway
+    properties:
+      hibernate:
+        jdbc.batch_size: 100   # кривата на капитала е хиляди редове: пращат се на групи
+        order_inserts: true
+
+stratlab:
+  worker:
+    poll-interval: 1s   # на колко време worker-ът проверява за нови задачи (само с profile worker)

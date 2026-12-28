@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -80,8 +79,8 @@ class StrategyFactoryTest {
 
     @Test
     void missingParametersGetTheirDefaults() {
-        StrategyParameters resolved = StrategyParameters.of(Map.of("slow", 100)).resolve(List.of(
-                ParameterSpec.integer("fast", 2, 200, 50), ParameterSpec.integer("slow", 5, 400, 200)));
+        StrategyParameters resolved = factory.create("SMA_CROSSOVER", StrategyParameters.of(Map.of("slow", 100)))
+                .getParameters();
 
         assertThat(resolved.asMap()).isEqualTo(Map.of("fast", 50.0, "slow", 100.0));
         assertThat(resolved.getInt("fast")).isEqualTo(50);

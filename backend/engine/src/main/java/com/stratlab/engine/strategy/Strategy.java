@@ -14,6 +14,9 @@ public interface Strategy {
 
     List<ParameterSpec> getParameterSpecs();
 
+    /** Стойностите, с които работи: и подадените, и тези по подразбиране. */
+    StrategyParameters getParameters();
+
     /** Вика се веднъж за всеки ден, в реда на датите. */
     void onBar(Bar bar, StrategyContext context);
 }

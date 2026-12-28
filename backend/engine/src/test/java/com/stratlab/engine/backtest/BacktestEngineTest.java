@@ -154,6 +154,11 @@ class BacktestEngineTest {
             }
 
             @Override
+            public StrategyParameters getParameters() {
+                return StrategyParameters.empty();
+            }
+
+            @Override
             public void onBar(Bar bar, StrategyContext context) {
                 action.accept(bar, context);
             }

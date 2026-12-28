@@ -36,6 +36,11 @@ public abstract class AbstractStrategy implements Strategy {
     }
 
     @Override
+    public final StrategyParameters getParameters() {
+        return params;
+    }
+
+    @Override
     public final void onBar(Bar bar, StrategyContext context) {
         boolean ready = true;
         for (Indicator indicator : indicators()) {
